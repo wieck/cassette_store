@@ -43,41 +43,42 @@ class CStoreSharpPC1211Res(CStoreSharpPC1211):
                 self._write_byte(b)
         self._write_ones(0.5)
 
-    def bytes2text(self, data):
-        if data[0] == CSTORE_PC1211_PROG:
-            return self._resbytes2text(data)
+    def bytes2text(self):
+        ident = next(self.my_bytes)
+        if ident == CSTORE_PC1211_PROG:
+            return self._resbytes2text()
         else:
             raise CStoreException("unrecognized ident byte "
                                   + "{0:02x}".format(b))
 
-    def _resbytes2text(self, data):
-        # The first 8-byte record (after the 0x80 ident) contains the
+    def _resbytes2text(self):
+        # The first 7 bytes (after the 0x80 ident) contain the
         # filename.
+        data = list(islice(self.my_bytes, 8))
         fname = ""
-        for i in range(7, 0, -1):
+        for i in range(6, -1, -1):
             b = ((data[i] & 0xf0) >> 4) | ((data[i] & 0x0f) << 4)
             if b != 0x00:
                 fname += self._progbyte2token(b)
         text = 'RESERVED "{0}"\n'.format(fname)
 
-        # From here on we expect reserved key entries
-        resdata = deque()
-        resdata.extend(data[9:])
-
-        while resdata[0] != 0xf0 and resdata[0] != 0x00:
+        key = next(self.my_bytes)
+        while key != 0xf0 and key != 0x00:
             # Reserved key entries start with the reskey token
-            key = resdata.popleft()
             if key not in self.RESKEYS_B2T:
                 raise CStoreException("unknown reserved key token "
                                       + "0x{0:02x}".format(key))
             text += self.RESKEYS_B2T[key]
-            
+
             # Entries end when the next entry starts, we encounter a NUL
             # byte or the EOF marker.
-            while (resdata[0] != 0x00 and resdata[0] != 0xf0
-                   and resdata[0] not in self.RESKEYS_B2T):
-                text += self._progbyte2token(resdata.popleft())
+            byte = next(self.my_bytes)
+            while (byte != 0x00 and byte != 0xf0
+                   and byte not in self.RESKEYS_B2T):
+                text += self._progbyte2token(byte)
+                byte = next(self.my_bytes)
             text += '\n'
+            key = byte
         
         return text
 

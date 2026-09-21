@@ -37,11 +37,11 @@ class CStoreSharpPC1211(CStoreBase):
         # If we are reading data (save mode), wait for a lead-in of
         # continuous 1-bits at least 0.5 seconds long
         if mode == 'r':
-            self.bytes = self._read_bytes_until_eof()
+            self.my_bytes = self._read_bytes_until_eof()
 
     def _read_bytes_until_eof(self):
         # First byte must be the file type ident byte
-        b = next(self.allbytes)
+        b = next(self.bytes)
         if b == CSTORE_PC1211_PROG:
             ident = b
         else:
@@ -53,7 +53,7 @@ class CStoreSharpPC1211(CStoreBase):
 
         chksum = 0
         chkcount = 0
-        for b in self.allbytes:
+        for b in self.bytes:
             chkcount += 1
 
             if ident == CSTORE_PC1211_PROG:
@@ -176,32 +176,33 @@ class CStoreSharpPC1211(CStoreBase):
                 self._write_reset_chksum()
                 self._write_ones(4.0)
 
-    def bytes2text(self, data):
-        if data[0] == CSTORE_PC1211_PROG:
-            return self._progbytes2text(data)
+    def bytes2text(self):
+        ident = next(self.my_bytes)
+        if ident == CSTORE_PC1211_PROG:
+            return self._progbytes2text()
         else:
             raise CStoreException("unrecognized ident byte "
                                   + "{0:02x}".format(b))
 
-    def _progbytes2text(self, data):
-        # The first 8-byte record (after the 0x80 ident) contains the
+    def _progbytes2text(self):
+        # The first 7 bytes (after the 0x80 ident) contain the
         # filename.
+        data = list(islice(self.my_bytes, 8))
         fname = ""
-        for i in range(7, 0, -1):
+        for i in range(6, -1, -1):
             b = ((data[i] & 0xf0) >> 4) | ((data[i] & 0x0f) << 4)
             if b != 0x00:
                 fname += self._progbyte2token(b)
         text = 'PROGRAM "{0}"\n'.format(fname)
 
-        # From here on we expect program code lines
-        linedata = deque()
-        linedata.extend(data[9:])
-
-        while linedata[0] != 0xf0:
+        while True:
             # Program lines start with the line number encode in BCD as
             # 0xEnnn
-            b1 = linedata.popleft()
-            b2 = linedata.popleft()
+            b1 = next(self.my_bytes)
+            if b1 == 0xf0:
+                # EOF detected
+                break
+            b2 = next(self.my_bytes)
             if (b1 & 0xf0) == 0xE0:
                 lineno = (int(b1 & 0x0f) * 100 + int((b2 & 0xf0) >> 4) * 10
                           + int(b2 & 0x0f))
@@ -211,10 +212,12 @@ class CStoreSharpPC1211(CStoreBase):
                                       + "{0:02X}{1:02X}".format(b1, b2))
             
             # Lines end with a 0x00
-            while linedata[0] != 0x00:
-                text += self._progbyte2token(linedata.popleft())
+            while True:
+                byte = next(self.my_bytes)
+                if byte == 0x00:
+                    break
+                text += self._progbyte2token(byte)
             text = text.rstrip() + '\n'
-            linedata.popleft()
         
         return text
 

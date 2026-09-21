@@ -2,7 +2,6 @@
 # cstore_casio_fx502p
 # ----
 
-from collections import deque
 from itertools import islice
 import re
 
@@ -36,17 +35,6 @@ class CStoreCasioFX502P(CStoreBase):
                          bitpattern = 'S01234567E--',
                          debug      = debug)
 
-        # If we are reading data (save mode), wait for a lead-in of
-        # continuous 1-bits at least 0.5 seconds long
-        if mode == 'r':
-            self.bytes = self.bytes_until_eof()
-
-    def bytes_until_eof(self):
-        for b in self.allbytes:
-            if b == 0xff:
-                break
-            yield b
-
     def write(self, data):
         # Write the lead-in
         self._write_ones(4.0)
@@ -59,8 +47,9 @@ class CStoreCasioFX502P(CStoreBase):
         for i in range(128):
             self._write_byte(0xff)
         
-    def bytes2text(self, data):
+    def bytes2text(self):
         # Convert the first two bytes into the BCD encoded header bytes.
+        data = list(islice(self.bytes, 2))
         start = "{0:02X}{1:02X}".format(data[1], data[0])
 
         if start[0] == 'B':
@@ -69,7 +58,11 @@ class CStoreCasioFX502P(CStoreBase):
 
             # Decode the remaining bytes as programe text.
             line = []
-            for byte in data[2:]:
+            for byte in self.bytes:
+                # Stop at EOF
+                if byte == 0xff:
+                    break
+
                 # If there is a token for this byte value, use it.
                 # Otherwise convert it into a hex number (There are
                 # tokens for all 256 possible byte values, but just

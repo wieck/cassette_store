@@ -6,7 +6,6 @@
 # ----
 import sys
 import argparse
-from collections import deque
 from itertools import islice
 
 from cassette_store import *
@@ -73,20 +72,18 @@ def _cstore_save(handler, args):
     # Open the input (file or sound-card)
     with handler(args.input, 'r', gain = args.gain, sinc = args.sinc,
                  debug = args.debug) as cstore:
-        # Get the raw data as a bytearray, stop at the first EOF (0xff)
-        data = deque()
-        data.extend(cstore.bytes)
-        data = bytearray(data)
+
+        # Decode the audio stream into program text
+        prog = cstore.bytes2text()
 
         if args.output is None:
             # send output to stdout
-            prog = cstore.bytes2text(data)
             print(prog, end = '')
         else:
             # save output to file
-            prog = cstore.bytes2text(data)
             with open(args.output, 'w') as fd:
                 fd.write(prog)
+
 # ----
 # load action - cstore is reading input and calculator is recieving the audio
 # ----

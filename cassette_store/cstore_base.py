@@ -110,10 +110,10 @@ class CStoreBase:
                                   + 0.5)
 
             # Create all the generators needed
-            self.hw         = self._read_hw_generator()
-            self.startbit   = self._read_startbit_generator()
-            self.bits       = self._read_bit_generator()
-            self.allbytes   = self._read_byte_generator()
+            self.hw        = self._read_hw_generator()
+            self.startbit  = self._read_startbit_generator()
+            self.bits      = self._read_bit_generator()
+            self.bytes     = self._read_byte_generator()
 
             # Set up the half-wave sample buffer for the _read_hw_generator
             self.hwlen_0    = int(self.origfreq / self.baud)
