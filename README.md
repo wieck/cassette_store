@@ -25,7 +25,7 @@ available:
 
 ```
 $ cstore --help
-usage: cstore [-h] [-i INPUT] [-o OUTPUT] [-b] [-d] [--gain GAIN]
+usage: cstore [-h] [-i INPUT] [-o OUTPUT] [-d] [--gain GAIN]
               [--sinc SINC]
               {fx502p,pc1211,pc1211-res} {save,load}
 
@@ -43,7 +43,6 @@ optional arguments:
                         read from INPUT
   -o OUTPUT, --output OUTPUT
                         write result to OUTPUT
-  -b, --binary          read/write binary data
   -d, --debug           enable debugging output
   --gain GAIN           apply GAIN db
   --sinc SINC           apply SINC bandpass filter

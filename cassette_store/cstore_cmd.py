@@ -33,8 +33,6 @@ def main():
                         help = 'read from INPUT')
     parser.add_argument('-o', '--output', 
                         help = 'write result to OUTPUT')
-    parser.add_argument('-b', '--binary', action = 'store_true',
-                        help = 'read/write binary data')
     parser.add_argument('-d', '--debug', action = 'count', default = 0,
                         help = 'enable debugging output')
     parser.add_argument('--gain', default = None, type = float,
@@ -81,23 +79,14 @@ def _cstore_save(handler, args):
         data = bytearray(data)
 
         if args.output is None:
-            if args.binary:
-                # Binary data requested on stdout
-                sys.stdout.buffer.write(data)
-            else:
-                # Text data (mnemonics) requested on stdout
-                prog = cstore.bytes2text(data)
-                print(prog, end = '')
+            # send output to stdout
+            prog = cstore.bytes2text(data)
+            print(prog, end = '')
         else:
-            if args.binary:
-                # Binary data requested as OUTPUT file
-                with open(args.output, 'wb') as fd:
-                    fd.write(data)
-            else:
-                # Text data (mnemonics) requested as OUTPUT file
-                prog = cstore.bytes2text(data)
-                with open(args.output, 'w') as fd:
-                    fd.write(prog)
+            # save output to file
+            prog = cstore.bytes2text(data)
+            with open(args.output, 'w') as fd:
+                fd.write(prog)
 # ----
 # load action - cstore is reading input and calculator is recieving the audio
 # ----
@@ -106,23 +95,14 @@ def _cstore_load(handler, args):
     with handler(args.output, 'w', debug = args.debug) as cstore:
         # Get the raw data bytes to sent to the calculator
         if args.input is None:
-            if args.binary:
-                # Binary data is provided on stdin
-                data = sys.stdin.buffer.read()
-            else:
-                # Text data (mnemonics) is provided on stdin
-                prog = sys.stdin.read()
-                data = cstore.text2bytes(prog)
+            # prog text provided on stdin
+            prog = sys.stdin.read()
+            data = cstore.text2bytes(prog)
         else:
-            if args.binary:
-                # Binary data is provided as INPUT file
-                with open(args.input, 'rb') as fd:
-                    data = fd.read()
-            else:
-                # Text data (mnemonics) is provided as INPUT file
-                with open(args.input, 'r') as fd:
-                    prog = fd.read()
-                    data = cstore.text2bytes(prog)
+            # prog text provided in file
+            with open(args.input, 'r') as fd:
+                prog = fd.read()
+                data = cstore.text2bytes(prog)
 
         # Send the data to the calculator as audio
         cstore.write(data)
